@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Мини-Казино</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.7);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px gold;
+    }
+    .balance {
+      font-size: 24px;
+      color: gold;
+      margin: 20px 0;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      margin: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover { background: #45a049; }
+    input {
+      padding: 8px;
+      margin: 5px;
+      width: 100px;
+      text-align: center;
+    }
+    .game {
+      background: rgba(255,255,255,0.1);
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎰 Мини-Казино</h1>
+    
+    <div id="auth">
+      <h2>Регистрация</h2>
+      <input type="text" id="fio" placeholder="ФИО">
+      <input type="tel" id="phone" placeholder="Телефон">
+      <input type="password" id="password" placeholder="Пароль">
+      <br>
+      <button onclick="register()">Зарегистрироваться</button>
+    </div>
+
+    <div id="game" style="display:none;">
+      <div class="balance">💰 Баланс: <span id="balance">50</span> баллов</div>
+      
+      <div class="game">
+        <h3>🔢 Угадай число</h3>
+        <select id="level">
+          <option value="2">1-2 (x2)</option>
+          <option value="3">1-3 (x3)</option>
+          <option value="10">1-10 (x10)</option>
+          <option value="100">1-100 (x100)</option>
+        </select>
+        <input type="number" id="bet1" min="1" value="5" placeholder="Ставка">
+        <button onclick="playGuess()">Играть</button>
+      </div>
+
+      <div class="game">
+        <h3>🎲 Бросок кубика</h3>
+        <input type="number" id="bet2" min="1" value="5" placeholder="Ставка">
+        <button onclick="playDice()">Бросить</button>
+      </div>
+
+      <button onclick="logout()">Выйти</button>
+    </div>
+
+    <div id="message" style="color: gold; margin-top: 20px;"></div>
+  </div>
+
+  <script>
+    let user = JSON.parse(localStorage.getItem('user')) || null;
+
+    function register() {
+      const fio = document.getElementById('fio').value;
+      const phone = document.getElementById('phone').value;
+      const password = document.getElementById('password').value;
+
+      if (!fio || !phone || !password) {
+        showMessage("Заполните все поля!");
+        return;
+      }
+
+      user = { fio, phone, password, balance: 50 };
+      localStorage.setItem('user', JSON.stringify(user));
+      showGame();
+    }
+
+    function showGame() {
+      if (!user) return;
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('game').style.display = 'block';
+      document.getElementById('balance').textContent = user.balance;
+    }
+
+    function logout() {
+      user = null;
+      localStorage.removeItem('user');
+      document.getElementById('auth').style.display = 'block';
+      document.getElementById('game').style.display = 'none';
+    }
+
+    function showMessage(msg) {
+      document.getElementById('message').textContent = msg;
+      setTimeout(() => document.getElementById('message').textContent = '', 3000);
+    }
+
+    function playGuess() {
+      const level = parseInt(document.getElementById('level').value);
+      const bet = parseInt(document.getElementById('bet1').value);
+
+      if (bet > user.balance) {
+        showMessage("Недостаточно баллов!");
+        return;
+      }
+
+      const secret = Math.floor(Math.random() * level) + 1;
+      const guess = prompt(`Угадайте число от 1 до ${level}:`);
+      
+      user.balance -= bet;
+      if (parseInt(guess) === secret) {
+        const win = bet * level;
+        user.balance += win;
+        showMessage(`🎉 Вы выиграли ${win} баллов! Загадано: ${secret}`);
+      } else {
+        showMessage(`😞 Не угадали. Было: ${secret}`);
+      }
+
+      saveUser();
+    }
+
+    function playDice() {
+      const bet = parseInt(document.getElementById('bet2').value);
+      if (bet > user.balance) {
+        showMessage("Недостаточно баллов!");
+        return;
+      }
+
+      user.balance -= bet;
+      const casino = Math.floor(Math.random() * 6) + 1;
+      
+      // 5% шанс победы
+      let player;
+      if (Math.random() <= 0.05) {
+        player = Math.floor(Math.random() * 6) + 1;
+      } else {
+        player = Math.floor(Math.random() * casino) + 1;
+      }
+
+      if (player > casino) {
+        const win = bet * 6;
+        user.balance += win;
+        showMessage(`🎉 Вы выиграли ${win}! Ваш бросок: ${player}, казино: ${casino}`);
+      } else if (player === casino) {
+        user.balance += bet;
+        showMessage(`🤝 Ничья! Броски: ${player}`);
+      } else {
+        showMessage(`😞 Проигрыш. Ваш бросок: ${player}, казино: ${casino}`);
+      }
+
+      saveUser();
+    }
+
+    function saveUser() {
+      localStorage.setItem('user', JSON.stringify(user));
+      document.getElementById('balance').textContent = user.balance;
+    }
+
+    // При загрузке
+    if (user) showGame();
+  </script>
+</body>
+</html>
